@@ -186,3 +186,97 @@ const Renderer = (() => {
     ctx.fillStyle = '#2b1e14';
     ctx.strokeStyle = '#f0b849';
     ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(x, y, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    const grad = ctx.createRadialGradient(x, y, 2, x, y, 24 * pulse);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.4, '#ffd984');
+    grad.addColorStop(1, 'rgba(240, 184, 73, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, 24 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(244, 234, 213, 0.75)';
+    ctx.font = '600 11px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('SOLAR SOURCE', x, y + 46);
+    ctx.restore();
+  }
+
+  function drawBeams(ctx, beams, time) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+
+    beams.forEach(beam => {
+      const style = BEAM_COLORS[beam.color] || BEAM_COLORS.white;
+
+      ctx.strokeStyle = style.glow;
+      ctx.lineWidth = 11 + Math.sin(time * 8) * 1.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(beam.x1, beam.y1);
+      ctx.lineTo(beam.x2, beam.y2);
+      ctx.stroke();
+
+      ctx.strokeStyle = style.core;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(beam.x1, beam.y1);
+      ctx.lineTo(beam.x2, beam.y2);
+      ctx.stroke();
+    });
+
+    ctx.restore();
+  }
+
+  function drawNodes(ctx, nodes, rails, hoveredId, draggedId, selectedId, collisionIds) {
+    nodes.forEach(node => {
+      const { x, y } = getNodePos(node, rails);
+      const isHovered = node.id === hoveredId;
+      const isDragged = node.id === draggedId;
+      const isSelected = node.id === selectedId;
+      const isColliding = collisionIds.has(node.id);
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      if (isColliding) {
+        ctx.strokeStyle = '#ff5252';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 32, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (isSelected || isHovered || isDragged) {
+        ctx.strokeStyle = isSelected ? '#f0b849' : 'rgba(0, 240, 255, 0.8)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 30, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (node.type === 'prism') {
+        ctx.fillStyle = 'rgba(0, 240, 255, 0.22)';
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i < 3; i++) {
+          const a = (i * Math.PI * 2) / 3 - Math.PI / 2;
+          const px = Math.cos(a) * 22;
+          const py = Math.sin(a) * 22;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Mirror bar aligned with node.angleDeg
+        ctx.save();
+        ctx.rotate((node.angleDeg * Math.PI) / 180);
+        ctx.fillStyle = 'rgba(240, 184, 73, 0.28)';
+        ctx.strokeStyle = '#f0b849';
+        ctx.lineWidth = 2.5;
