@@ -299,3 +299,154 @@
     const currentWind = Math.max(0, windWave) * stage.windStrength;
     AudioSys.setWindIntensity(currentWind);
 
+    if (currentWind > 0.32) {
+      hudWindStatus.textContent = `WIND: GUST (${Math.round(currentWind * 100)}%)`;
+      windIndicator.classList.add('gust');
+    } else {
+      hudWindStatus.textContent = 'WIND: CALM';
+      windIndicator.classList.remove('gust');
+    }
+
+    // Gentle atmospheric sway that never makes puzzles frustrating
+    const windDeflectionDeg = Math.sin(elapsed * 1.8) * currentWind * 1.4;
+    const hitLocks = castBeams(windDeflectionDeg);
+
+    let allAligned = true;
+    stage.locks.forEach(lock => {
+      if (lock.locked) {
+        lock.charge = 1;
+        return;
+      }
+      if (hitLocks.has(lock.id)) {
+        lock.charge = Math.min(1, lock.charge + dt * 1.15);
+        if (lock.charge >= 1) {
+          lock.locked = true;
+          AudioSys.playLockAligned();
+          showToast(`${lock.name} LOCKED IN!`, 1400);
+        }
+      } else {
+        lock.charge = Math.max(0, lock.charge - dt * 0.25);
+      }
+      if (!lock.locked) allAligned = false;
+    });
+
+    updateHudLocks();
+
+    if (allAligned) {
+      mode = 'cleared';
+      completedStages.add(currentStageIdx);
+      renderLevelCards();
+      AudioSys.setWindIntensity(0);
+      AudioSys.playStageClear();
+
+      const isLast = currentStageIdx >= LEVELS.length - 1;
+      clearTitle.textContent = isLast ? 'SPECTROSCOPE MASTERED' : 'COURT ALIGNED';
+      clearMessage.textContent = isLast
+        ? `All ${LEVELS.length} monolith courts have achieved full spectral resonance!`
+        : 'All elemental absorption locks have reached full spectral resonance.';
+      btnNextStage.style.display = isLast ? 'none' : 'inline-block';
+      stageClearModal.classList.remove('hidden');
+      stageClearModal.classList.add('active');
+    }
+  }
+
+  function render() {
+    const w = canvas.width;
+    const h = canvas.height;
+    const windWave = stage && mode === 'playing'
+      ? Math.max(0, Math.sin((elapsed / stage.windCycleSec) * Math.PI * 2)) * stage.windStrength
+      : 0.15;
+
+    Renderer.drawBackground(ctx, w, h, elapsed, particles, windWave);
+
+    if (mode === 'playing' || mode === 'cleared') {
+      const { scale, offsetX, offsetY } = getViewportTransform();
+      ctx.save();
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(scale, scale);
+
+      Renderer.drawRails(ctx, stage.rails);
+      Renderer.drawObstacles(ctx, stage.obstacles);
+      Renderer.drawBeams(ctx, beams, elapsed);
+      Renderer.drawSource(ctx, stage.source, elapsed);
+      Renderer.drawLocks(ctx, stage.locks, mismatchLockIds, elapsed);
+      Renderer.drawNodes(ctx, stage.nodes, stage.rails, hoveredNodeId, draggedNodeId, selectedNodeId, collisionIds);
+
+      ctx.restore();
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // Pointer / Drag / Rotate Interaction
+  function getPointerVirtual(e) {
+    const rect = canvas.getBoundingClientRect();
+    const { scale, offsetX, offsetY } = getViewportTransform();
+    return {
+      x: (e.clientX - rect.left - offsetX) / scale,
+      y: (e.clientY - rect.top - offsetY) / scale
+    };
+  }
+
+  function findNodeAt(p) {
+    for (const node of stage.nodes) {
+      const { x, y } = Renderer.getNodePos(node, stage.rails);
+      if (Math.hypot(p.x - x, p.y - y) < 34) {
+        return node;
+      }
+    }
+    return null;
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (mode !== 'playing' || !stage) return;
+    AudioSys.init();
+    const p = getPointerVirtual(e);
+    const hit = findNodeAt(p);
+
+    if (hit) {
+      draggedNodeId = hit.id;
+      selectedNodeId = hit.id;
+      dragStartPos = p;
+      didDragMove = false;
+      AudioSys.playGrab();
+      canvas.style.cursor = 'grabbing';
+      canvas.setPointerCapture(e.pointerId);
+      updateMirrorControls();
+    } else {
+      selectedNodeId = null;
+      updateMirrorControls();
+    }
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (mode !== 'playing' || !stage) return;
+    const p = getPointerVirtual(e);
+
+    if (draggedNodeId) {
+      if (dragStartPos && Math.hypot(p.x - dragStartPos.x, p.y - dragStartPos.y) > 5) {
+        didDragMove = true;
+      }
+
+      const node = stage.nodes.find(n => n.id === draggedNodeId);
+      const rail = stage.rails.find(r => r.id === node.railId);
+      const vx = rail.x2 - rail.x1;
+      const vy = rail.y2 - rail.y1;
+      const lenSq = vx * vx + vy * vy;
+      let t = ((p.x - rail.x1) * vx + (p.y - rail.y1) * vy) / lenSq;
+      t = Math.max(0.05, Math.min(0.95, t));
+
+      const candX = rail.x1 + vx * t;
+      const candY = rail.y1 + vy * t;
+
+      let collides = false;
+      collisionIds.clear();
+      for (const other of stage.nodes) {
+        if (other.id === node.id) continue;
