@@ -148,3 +148,154 @@
     hud.classList.remove('hidden');
 
     hudStageName.textContent = stage.name;
+    updateHudLocks();
+    updateMirrorControls();
+    showToast(stage.subtitle, 3200);
+  }
+
+  function updateHudLocks() {
+    if (!stage) return;
+    const aligned = stage.locks.filter(l => l.locked || l.charge >= 1).length;
+    hudLocksCount.textContent = `${aligned} / ${stage.locks.length}`;
+  }
+
+  // Ray-circle intersection in virtual court coordinates
+  function intersectRayCircle(ox, oy, dx, dy, cx, cy, r) {
+    const fx = ox - cx;
+    const fy = oy - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - r * r;
+    const disc = b * b - 4 * c;
+    if (disc < 0) return null;
+    const sqrtDisc = Math.sqrt(disc);
+    const t1 = (-b - sqrtDisc) / 2;
+    if (t1 > 8) return t1;
+    const t2 = (-b + sqrtDisc) / 2;
+    if (t2 > 8) return t2;
+    return null;
+  }
+
+  // True optical reflection off a double-sided mirror with surface angle `surfaceDeg`
+  function reflectAngle(incomingDeg, surfaceDeg) {
+    const inRad = (incomingDeg * Math.PI) / 180;
+    const dx = Math.cos(inRad);
+    const dy = Math.sin(inRad);
+    const normRad = ((surfaceDeg - 90) * Math.PI) / 180;
+    const nx = Math.cos(normRad);
+    const ny = Math.sin(normRad);
+    const dot = dx * nx + dy * ny;
+    const rx = dx - 2 * dot * nx;
+    const ry = dy - 2 * dot * ny;
+    return (Math.atan2(ry, rx) * 180) / Math.PI;
+  }
+
+  function castBeams(windDeflectionDeg) {
+    beams = [];
+    const hitLocks = new Set();
+    mismatchLockIds.clear();
+
+    const queue = [
+      {
+        x: stage.source.x,
+        y: stage.source.y,
+        angleDeg: stage.source.angleDeg + windDeflectionDeg,
+        color: stage.source.color,
+        depth: 0,
+        ignoreNodeId: null
+      }
+    ];
+
+    while (queue.length > 0) {
+      const ray = queue.shift();
+      if (ray.depth > 8) continue;
+
+      const rad = (ray.angleDeg * Math.PI) / 180;
+      const dx = Math.cos(rad);
+      const dy = Math.sin(rad);
+
+      let closestT = 1800;
+      let hitType = null;
+      let hitObj = null;
+
+      // Check nodes
+      stage.nodes.forEach(node => {
+        if (node.id === ray.ignoreNodeId) return;
+        const { x: nx, y: ny } = Renderer.getNodePos(node, stage.rails);
+        const t = intersectRayCircle(ray.x, ray.y, dx, dy, nx, ny, 24);
+        if (t !== null && t < closestT) {
+          closestT = t;
+          hitType = 'node';
+          hitObj = { node, nx, ny };
+        }
+      });
+
+      // Check stone obelisk obstacles
+      if (stage.obstacles) {
+        stage.obstacles.forEach(obs => {
+          const t = intersectRayCircle(ray.x, ray.y, dx, dy, obs.x, obs.y, obs.r);
+          if (t !== null && t < closestT) {
+            closestT = t;
+            hitType = 'obstacle';
+            hitObj = obs;
+          }
+        });
+      }
+
+      // Check elemental locks
+      stage.locks.forEach(lock => {
+        const t = intersectRayCircle(ray.x, ray.y, dx, dy, lock.x, lock.y, 28);
+        if (t !== null && t < closestT) {
+          closestT = t;
+          hitType = 'lock';
+          hitObj = lock;
+        }
+      });
+
+      const ex = ray.x + dx * closestT;
+      const ey = ray.y + dy * closestT;
+      beams.push({ x1: ray.x, y1: ray.y, x2: ex, y2: ey, color: ray.color });
+
+      if (hitType === 'node') {
+        const { node, nx, ny } = hitObj;
+        if (node.type === 'prism') {
+          if (ray.color === 'white') {
+            queue.push({ x: nx, y: ny, angleDeg: ray.angleDeg - 28, color: 'red', depth: ray.depth + 1, ignoreNodeId: node.id });
+            queue.push({ x: nx, y: ny, angleDeg: ray.angleDeg, color: 'cyan', depth: ray.depth + 1, ignoreNodeId: node.id });
+            queue.push({ x: nx, y: ny, angleDeg: ray.angleDeg + 28, color: 'amber', depth: ray.depth + 1, ignoreNodeId: node.id });
+          } else {
+            // Colored beams pass through prisms undisturbed
+            queue.push({ x: nx, y: ny, angleDeg: ray.angleDeg, color: ray.color, depth: ray.depth + 1, ignoreNodeId: node.id });
+          }
+        } else if (node.type === 'mirror') {
+          const newAngle = reflectAngle(ray.angleDeg, node.angleDeg);
+          queue.push({ x: nx, y: ny, angleDeg: newAngle, color: ray.color, depth: ray.depth + 1, ignoreNodeId: node.id });
+        }
+      } else if (hitType === 'lock') {
+        if (hitObj.color === ray.color) {
+          hitLocks.add(hitObj.id);
+        } else {
+          mismatchLockIds.add(hitObj.id);
+        }
+      }
+    }
+
+    return hitLocks;
+  }
+
+  function update(dt) {
+    elapsed += dt;
+
+    particles.forEach(p => {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.x > 1.05) p.x = -0.05;
+      if (p.y < -0.05) p.y = 1.05;
+      if (p.y > 1.05) p.y = -0.05;
+    });
+
+    if (mode !== 'playing' || !stage) return;
+
+    const windWave = Math.sin((elapsed / stage.windCycleSec) * Math.PI * 2);
+    const currentWind = Math.max(0, windWave) * stage.windStrength;
+    AudioSys.setWindIntensity(currentWind);
+
