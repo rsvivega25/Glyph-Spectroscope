@@ -1,4 +1,4 @@
-﻿// Stage definitions for G0782: GLYPH SPECTROSCOPE
+// Stage definitions for G0782: GLYPH SPECTROSCOPE
 // All coordinates are in virtual court space: 1200 x 700.
 
 const VIRTUAL_W = 1200;
@@ -44,9 +44,9 @@ const LEVELS = [
     ],
     obstacles: [],
     locks: [
-      { id: 'l1', x: 820, y: 132, color: 'red', glyph: 'â˜‰', name: 'IGNIS', charge: 0, locked: false },
-      { id: 'l2', x: 960, y: 350, color: 'cyan', glyph: 'â—ˆ', name: 'AETHER', charge: 0, locked: false },
-      { id: 'l3', x: 960, y: 515, color: 'amber', glyph: 'â˜¥', name: 'TERRA', charge: 0, locked: false }
+      { id: 'l1', x: 820, y: 132, color: 'red', glyph: '☉', name: 'IGNIS', charge: 0, locked: false },
+      { id: 'l2', x: 960, y: 350, color: 'cyan', glyph: '◈', name: 'AETHER', charge: 0, locked: false },
+      { id: 'l3', x: 960, y: 515, color: 'amber', glyph: '☥', name: 'TERRA', charge: 0, locked: false }
     ]
   },
   {
@@ -55,7 +55,7 @@ const LEVELS = [
     shortTitle: 'Hall of Twin Reflections',
     difficulty: 'APPRENTICE',
     subtitle: 'Position both mirrors on the shared vertical rail without colliding, and click mirrors to rotate.',
-    hint: 'Place the Prism near the center of its rail. Move the top Mirror up (angle -15Â°) and the bottom Mirror down (angle +15Â°).',
+    hint: 'Place the Prism near the center of its rail. Move the top Mirror up (angle -15°) and the bottom Mirror down (angle +15°).',
     windCycleSec: 12,
     windStrength: 0.25,
     source: {
@@ -96,9 +96,9 @@ const LEVELS = [
     ],
     obstacles: [],
     locks: [
-      { id: 'l1', x: 1020, y: 185, color: 'red', glyph: 'â˜‰', name: 'IGNIS', charge: 0, locked: false },
-      { id: 'l2', x: 1020, y: 350, color: 'cyan', glyph: 'â—ˆ', name: 'AETHER', charge: 0, locked: false },
-      { id: 'l3', x: 1020, y: 515, color: 'amber', glyph: 'â˜¥', name: 'TERRA', charge: 0, locked: false }
+      { id: 'l1', x: 1020, y: 185, color: 'red', glyph: '☉', name: 'IGNIS', charge: 0, locked: false },
+      { id: 'l2', x: 1020, y: 350, color: 'cyan', glyph: '◈', name: 'AETHER', charge: 0, locked: false },
+      { id: 'l3', x: 1020, y: 515, color: 'amber', glyph: '☥', name: 'TERRA', charge: 0, locked: false }
     ]
   },
   {
@@ -107,7 +107,7 @@ const LEVELS = [
     shortTitle: 'Sanctum of the Crosswinds',
     difficulty: 'ADEPT',
     subtitle: 'Redirect the cyan and red bands across separate rails while desert winds sweep the court.',
-    hint: 'Center the Prism on its rail so Amber hits Terra directly. Set the middle Mirror to -15Â° for Red, and the lower-right Mirror to -30Â° for Cyan.',
+    hint: 'Center the Prism on its rail so Amber hits Terra directly. Set the middle Mirror to -15° for Red, and the lower-right Mirror to -30° for Cyan.',
     windCycleSec: 9,
     windStrength: 0.55,
     source: {
@@ -139,3 +139,74 @@ const LEVELS = [
         label: 'MIRROR'
       },
       {
+        id: 'n3',
+        type: 'mirror',
+        railId: 'r3',
+        t: 0.35,
+        angleDeg: -15,
+        label: 'MIRROR'
+      }
+    ],
+    obstacles: [],
+    locks: [
+      { id: 'l1', x: 1020, y: 318, color: 'red', glyph: '☉', name: 'IGNIS', charge: 0, locked: false },
+      { id: 'l2', x: 840, y: 138, color: 'cyan', glyph: '◈', name: 'AETHER', charge: 0, locked: false },
+      { id: 'l3', x: 660, y: 610, color: 'amber', glyph: '☥', name: 'TERRA', charge: 0, locked: false }
+    ]
+  },
+  {
+    id: 3,
+    name: 'STAGE 4: VAULT OF THE SOLAR ZENITH',
+    shortTitle: 'Vault of the Solar Zenith',
+    difficulty: 'MASTER',
+    subtitle: 'A stone obelisk blocks the center. Bank the cyan beam over the obelisk to unlock Aether.',
+    hint: 'Slide the Prism to the middle of its rail. Rotate the left Mirror to -15° to bounce Cyan over the Obelisk, then catch it with the upper-right Mirror at +30°.',
+    windCycleSec: 10,
+    windStrength: 0.45,
+    source: {
+      x: 110,
+      y: 350,
+      angleDeg: 0,
+      color: 'white'
+    },
+    rails: [
+      { id: 'r1', x1: 200, y1: 350, x2: 440, y2: 350 },
+      { id: 'r2', x1: 500, y1: 140, x2: 500, y2: 560 },
+      { id: 'r3', x1: 860, y1: 100, x2: 860, y2: 260 }
+    ],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'prism',
+        railId: 'r1',
+        t: 0.25,
+        angleDeg: 0,
+        label: 'PRISM'
+      },
+      {
+        id: 'n2',
+        type: 'mirror',
+        railId: 'r2',
+        t: 0.25,
+        angleDeg: 0,
+        label: 'MIRROR'
+      },
+      {
+        id: 'n3',
+        type: 'mirror',
+        railId: 'r3',
+        t: 0.65,
+        angleDeg: 0,
+        label: 'MIRROR'
+      }
+    ],
+    obstacles: [
+      { x: 660, y: 350, r: 46, label: 'OBELISK' }
+    ],
+    locks: [
+      { id: 'l1', x: 700, y: 148, color: 'red', glyph: '☉', name: 'IGNIS', charge: 0, locked: false },
+      { id: 'l2', x: 860, y: 350, color: 'cyan', glyph: '◈', name: 'AETHER', charge: 0, locked: false },
+      { id: 'l3', x: 700, y: 552, color: 'amber', glyph: '☥', name: 'TERRA', charge: 0, locked: false }
+    ]
+  }
+];
