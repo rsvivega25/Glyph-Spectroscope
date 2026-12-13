@@ -41,3 +41,46 @@ const AudioSys = (() => {
     windFilter.type = 'bandpass';
     windFilter.frequency.value = 320;
     windFilter.Q.value = 2.5;
+
+    windGain = ctx.createGain();
+    windGain.gain.value = ambientEnabled ? 0.035 : 0;
+
+    whiteNoise.connect(windFilter);
+    windFilter.connect(windGain);
+    windGain.connect(ctx.destination);
+    whiteNoise.start();
+  }
+
+  function setWindIntensity(strength) {
+    if (!ctx || !windGain || !windFilter) return;
+    const targetGain = ambientEnabled ? 0.03 + strength * 0.08 : 0;
+    const targetFreq = 280 + strength * 420;
+    windGain.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.3);
+    windFilter.frequency.setTargetAtTime(targetFreq, ctx.currentTime, 0.3);
+  }
+
+  function playTone(freq, type = 'sine', duration = 0.15, volume = 0.12) {
+    if (!sfxEnabled || !ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+
+    gain.gain.setValueAtTime(volume, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  }
+
+  function playClick() {
+    init();
+    playTone(680, 'triangle', 0.08, 0.08);
+  }
+
+  function playGrab() {
+    init();
+    playTone(440, 'sine', 0.1, 0.07);
+    setTimeout(() => playTone(660, 'sine', 0.08, 0.05), 35);
