@@ -92,3 +92,97 @@ const Renderer = (() => {
     if (windStrength > 0.15) {
       ctx.save();
       ctx.strokeStyle = `rgba(240, 200, 140, ${windStrength * 0.22})`;
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 14; i++) {
+        const wy = ((i * 73 + time * 40) % height);
+        const wx = ((time * (280 + windStrength * 300) + i * 190) % (width + 200)) - 200;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(wx + 80 + windStrength * 70, wy + 12);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawRails(ctx, rails) {
+    rails.forEach(rail => {
+      const { x1, y1, x2, y2 } = rail;
+
+      // Stone channel
+      ctx.strokeStyle = 'rgba(20, 14, 9, 0.85)';
+      ctx.lineWidth = 16;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Holographic cyan rail track
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.38)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Rail endcaps
+      [[x1, y1], [x2, y2]].forEach(([cx, cy]) => {
+        ctx.fillStyle = '#2a1f15';
+        ctx.strokeStyle = '#c89d66';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+    });
+  }
+
+  function drawObstacles(ctx, obstacles) {
+    if (!obstacles || obstacles.length === 0) return;
+    obstacles.forEach(obs => {
+      ctx.save();
+      ctx.translate(obs.x, obs.y);
+
+      // Outer stone octagon
+      ctx.fillStyle = '#22170e';
+      ctx.strokeStyle = '#8b6b43';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI * 2) / 8 + Math.PI / 8;
+        const px = Math.cos(a) * obs.r;
+        const py = Math.sin(a) * obs.r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Carved inner glyph
+      ctx.strokeStyle = 'rgba(200, 157, 102, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, obs.r * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(244, 234, 213, 0.6)';
+      ctx.font = '600 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(obs.label || 'OBELISK', 0, 0);
+
+      ctx.restore();
+    });
+  }
+
+  function drawSource(ctx, source, time) {
+    const { x, y } = source;
+    const pulse = 1 + Math.sin(time * 4) * 0.08;
+
+    ctx.save();
+    ctx.fillStyle = '#2b1e14';
+    ctx.strokeStyle = '#f0b849';
+    ctx.lineWidth = 2.5;
