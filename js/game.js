@@ -1,4 +1,4 @@
-﻿// Core Game Loop, Raycasting, Physics & UI Controller for G0782: GLYPH SPECTROSCOPE
+// Core Game Loop, Raycasting, Physics & UI Controller for G0782: GLYPH SPECTROSCOPE
 
 (() => {
   const canvas = document.getElementById('gameCanvas');
@@ -92,7 +92,7 @@
       const card = document.createElement('div');
       card.className = 'level-card';
       card.setAttribute('data-stage', String(idx));
-      const clearedBadge = completedStages.has(idx) ? ' âœ“ CLEARED' : '';
+      const clearedBadge = completedStages.has(idx) ? ' ✓ CLEARED' : '';
       card.innerHTML = `
         <div class="level-num">STAGE 0${idx + 1}${clearedBadge}</div>
         <h3>${lvl.shortTitle}</h3>
@@ -118,7 +118,7 @@
       mirrorControls.classList.add('hidden');
       return;
     }
-    mirrorAngleLabel.textContent = `MIRROR: ${node.angleDeg}Â°`;
+    mirrorAngleLabel.textContent = `MIRROR: ${node.angleDeg}°`;
     mirrorControls.classList.remove('hidden');
   }
 
@@ -450,3 +450,154 @@
       collisionIds.clear();
       for (const other of stage.nodes) {
         if (other.id === node.id) continue;
+        const { x: ox, y: oy } = Renderer.getNodePos(other, stage.rails);
+        if (Math.hypot(candX - ox, candY - oy) < 56) {
+          collides = true;
+          collisionIds.add(node.id);
+          collisionIds.add(other.id);
+        }
+      }
+
+      if (collides) {
+        AudioSys.playWarning();
+        showToast('COLLISION WARNING: Nodes cannot overlap!');
+      } else {
+        node.t = t;
+      }
+    } else {
+      const hit = findNodeAt(p);
+      hoveredNodeId = hit ? hit.id : null;
+      canvas.style.cursor = hoveredNodeId ? 'grab' : 'default';
+    }
+  });
+
+  function endDrag() {
+    if (draggedNodeId && !didDragMove) {
+      const node = stage.nodes.find(n => n.id === draggedNodeId);
+      if (node && node.type === 'mirror') {
+        rotateMirror(node, 15);
+      }
+    }
+    draggedNodeId = null;
+    dragStartPos = null;
+    collisionIds.clear();
+    canvas.style.cursor = hoveredNodeId ? 'grab' : 'default';
+  }
+
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  canvas.addEventListener('wheel', e => {
+    if (mode !== 'playing' || !stage) return;
+    const targetId = hoveredNodeId || selectedNodeId;
+    if (!targetId) return;
+    const node = stage.nodes.find(n => n.id === targetId);
+    if (node && node.type === 'mirror') {
+      e.preventDefault();
+      rotateMirror(node, e.deltaY > 0 ? 15 : -15);
+    }
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (mode !== 'playing' || !stage || !selectedNodeId) return;
+    const node = stage.nodes.find(n => n.id === selectedNodeId);
+    if (!node || node.type !== 'mirror') return;
+    if (e.key === 'q' || e.key === 'Q' || e.key === 'ArrowLeft') {
+      rotateMirror(node, -15);
+    } else if (e.key === 'e' || e.key === 'E' || e.key === 'ArrowRight') {
+      rotateMirror(node, 15);
+    }
+  });
+
+  btnRotateLeft.addEventListener('click', () => {
+    if (!stage || !selectedNodeId) return;
+    const node = stage.nodes.find(n => n.id === selectedNodeId);
+    rotateMirror(node, -15);
+  });
+
+  btnRotateRight.addEventListener('click', () => {
+    if (!stage || !selectedNodeId) return;
+    const node = stage.nodes.find(n => n.id === selectedNodeId);
+    rotateMirror(node, 15);
+  });
+
+  btnHint.addEventListener('click', () => {
+    if (!stage) return;
+    AudioSys.playClick();
+    showToast(`HINT: ${stage.hint}`, 5000);
+  });
+
+  // UI Button Wiring
+  function openModal(modal) {
+    AudioSys.playClick();
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => modal.classList.add('active'));
+  }
+
+  function closeModal(modal) {
+    AudioSys.playClick();
+    modal.classList.remove('active');
+    setTimeout(() => modal.classList.add('hidden'), 250);
+  }
+
+  function returnToMenu() {
+    mode = 'menu';
+    AudioSys.setWindIntensity(0);
+    hud.classList.add('hidden');
+    mirrorControls.classList.add('hidden');
+    mainMenu.classList.remove('hidden');
+    requestAnimationFrame(() => mainMenu.classList.add('active'));
+  }
+
+  document.getElementById('btnStartGame').addEventListener('click', () => {
+    AudioSys.playClick();
+    loadStage(0);
+  });
+
+  document.getElementById('btnHowToPlay').addEventListener('click', () => openModal(howToPlayModal));
+  document.getElementById('btnLevelSelect').addEventListener('click', () => {
+    renderLevelCards();
+    openModal(levelSelectModal);
+  });
+  document.getElementById('btnSettings').addEventListener('click', () => openModal(settingsModal));
+
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.getAttribute('data-close'));
+      closeModal(target);
+    });
+  });
+
+  document.getElementById('btnResetStage').addEventListener('click', () => {
+    AudioSys.playClick();
+    loadStage(currentStageIdx);
+  });
+
+  document.getElementById('btnPauseMenu').addEventListener('click', () => {
+    AudioSys.playClick();
+    returnToMenu();
+  });
+
+  btnNextStage.addEventListener('click', () => {
+    AudioSys.playClick();
+    loadStage(currentStageIdx + 1);
+  });
+
+  document.getElementById('btnClearMenu').addEventListener('click', () => {
+    AudioSys.playClick();
+    closeModal(stageClearModal);
+    returnToMenu();
+  });
+
+  // Settings
+  document.getElementById('toggleSfx').addEventListener('change', e => {
+    AudioSys.setSfxEnabled(e.target.checked);
+  });
+  document.getElementById('toggleAmbient').addEventListener('change', e => {
+    AudioSys.setAmbientEnabled(e.target.checked);
+  });
+  document.getElementById('toggleParticles').addEventListener('change', e => {
+    highParticles = e.target.checked;
+    initParticles();
+  });
+})();
