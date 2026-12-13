@@ -1,4 +1,4 @@
-﻿// HTML5 Canvas Renderer for G0782: GLYPH SPECTROSCOPE
+// HTML5 Canvas Renderer for G0782: GLYPH SPECTROSCOPE
 
 const Renderer = (() => {
   const BEAM_COLORS = {
@@ -280,3 +280,97 @@ const Renderer = (() => {
         ctx.fillStyle = 'rgba(240, 184, 73, 0.28)';
         ctx.strokeStyle = '#f0b849';
         ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-24, -6, 48, 12, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Reflective sheen line
+        ctx.strokeStyle = '#fff5d6';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-18, 0);
+        ctx.lineTo(18, 0);
+        ctx.stroke();
+        ctx.restore();
+
+        // Angle readout badge
+        ctx.fillStyle = 'rgba(240, 184, 73, 0.85)';
+        ctx.font = '600 11px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${node.angleDeg}°`, 0, 38);
+      }
+
+      ctx.restore();
+    });
+  }
+
+  function drawLocks(ctx, locks, mismatchIds, time) {
+    locks.forEach(lock => {
+      const { x, y } = lock;
+      const style = BEAM_COLORS[lock.color] || BEAM_COLORS.cyan;
+      const aligned = lock.locked || lock.charge >= 1;
+      const isMismatch = mismatchIds && mismatchIds.has(lock.id);
+
+      ctx.save();
+      // Pedestal
+      ctx.fillStyle = aligned ? 'rgba(0, 240, 255, 0.16)' : 'rgba(24, 17, 11, 0.92)';
+      ctx.strokeStyle = aligned ? style.core : (isMismatch ? '#ff5252' : 'rgba(200, 157, 102, 0.5)');
+      ctx.lineWidth = aligned ? 3 : 2.5;
+      ctx.beginPath();
+      ctx.arc(x, y, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Charge progress arc
+      if (lock.charge > 0) {
+        ctx.strokeStyle = style.core;
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.arc(x, y, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, lock.charge));
+        ctx.stroke();
+      }
+
+      // Resonance pulse when locked
+      if (aligned) {
+        const pulseR = 38 + Math.sin(time * 4) * 3;
+        ctx.strokeStyle = style.glow;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Elemental glyph
+      ctx.fillStyle = style.core;
+      ctx.font = 'bold 22px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lock.glyph, x, y + 1);
+
+      // Label
+      ctx.fillStyle = aligned ? '#ffffff' : 'rgba(244, 234, 213, 0.8)';
+      ctx.font = '600 11px Segoe UI, sans-serif';
+      ctx.fillText(`${lock.name} (${lock.color.toUpperCase()})`, x, y + 48);
+
+      if (isMismatch && !aligned) {
+        ctx.fillStyle = '#ff8a80';
+        ctx.font = '700 10px Segoe UI, sans-serif';
+        ctx.fillText('WRONG COLOR', x, y - 42);
+      }
+
+      ctx.restore();
+    });
+  }
+
+  return {
+    getNodePos,
+    drawBackground,
+    drawRails,
+    drawObstacles,
+    drawSource,
+    drawBeams,
+    drawNodes,
+    drawLocks
+  };
+})();
