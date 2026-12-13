@@ -68,3 +68,74 @@ const LEVELS = [
       { id: 'r1', x1: 220, y1: 350, x2: 520, y2: 350 },
       { id: 'r2', x1: 680, y1: 110, x2: 680, y2: 590 }
     ],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'prism',
+        railId: 'r1',
+        t: 0.20,
+        angleDeg: 0,
+        label: 'PRISM'
+      },
+      {
+        id: 'n2',
+        type: 'mirror',
+        railId: 'r2',
+        t: 0.32,
+        angleDeg: 0,
+        label: 'MIRROR'
+      },
+      {
+        id: 'n3',
+        type: 'mirror',
+        railId: 'r2',
+        t: 0.65,
+        angleDeg: 0,
+        label: 'MIRROR'
+      }
+    ],
+    obstacles: [],
+    locks: [
+      { id: 'l1', x: 1020, y: 185, color: 'red', glyph: 'â˜‰', name: 'IGNIS', charge: 0, locked: false },
+      { id: 'l2', x: 1020, y: 350, color: 'cyan', glyph: 'â—ˆ', name: 'AETHER', charge: 0, locked: false },
+      { id: 'l3', x: 1020, y: 515, color: 'amber', glyph: 'â˜¥', name: 'TERRA', charge: 0, locked: false }
+    ]
+  },
+  {
+    id: 2,
+    name: 'STAGE 3: SANCTUM OF THE CROSSWINDS',
+    shortTitle: 'Sanctum of the Crosswinds',
+    difficulty: 'ADEPT',
+    subtitle: 'Redirect the cyan and red bands across separate rails while desert winds sweep the court.',
+    hint: 'Center the Prism on its rail so Amber hits Terra directly. Set the middle Mirror to -15Â° for Red, and the lower-right Mirror to -30Â° for Cyan.',
+    windCycleSec: 9,
+    windStrength: 0.55,
+    source: {
+      x: 120,
+      y: 450,
+      angleDeg: 0,
+      color: 'white'
+    },
+    rails: [
+      { id: 'r1', x1: 220, y1: 450, x2: 500, y2: 450 },
+      { id: 'r2', x1: 580, y1: 140, x2: 580, y2: 410 },
+      { id: 'r3', x1: 660, y1: 260, x2: 660, y2: 520 }
+    ],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'prism',
+        railId: 'r1',
+        t: 0.25,
+        angleDeg: 0,
+        label: 'PRISM'
+      },
+      {
+        id: 'n2',
+        type: 'mirror',
+        railId: 'r2',
+        t: 0.40,
+        angleDeg: 0,
+        label: 'MIRROR'
+      },
+      {
