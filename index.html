@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0782: GLYPH SPECTROSCOPE</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Main HTML5 Canvas (renders both animated menu backdrop and gameplay) -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Main Menu Overlay -->
+    <div id="mainMenu" class="overlay active">
+      <div class="menu-container">
+        <div class="designation-tag">ARCHIVE // G0782</div>
+        <h1 class="game-title" data-text="GLYPH SPECTROSCOPE">GLYPH SPECTROSCOPE</h1>
+        <p class="game-subtitle">ANCIENT OBELISK SPECTRAL ALIGNMENT SYSTEM</p>
+
+        <nav class="menu-buttons">
+          <button id="btnStartGame" class="btn-primary">
+            <span class="btn-glow"></span>
+            <span class="btn-text">START GAME</span>
+          </button>
+          <button id="btnLevelSelect" class="btn-secondary">LEVEL SELECT</button>
+          <button id="btnHowToPlay" class="btn-secondary">HOW TO PLAY</button>
+          <button id="btnSettings" class="btn-secondary">SETTINGS</button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top-left">
+        <div class="hud-badge">
+          <span class="hud-label">COURT</span>
+          <span id="hudStageName" class="hud-value">STAGE 1</span>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">LOCKS ALIGNED</span>
+          <span id="hudLocksCount" class="hud-value">0 / 3</span>
+        </div>
+      </div>
+
+      <div class="hud-top-center">
+        <div id="windIndicator" class="wind-indicator">
+          <span class="wind-icon">≈</span>
+          <span id="hudWindStatus">WIND: CALM</span>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <button id="btnHint" class="btn-hud" title="Show Stage Hint">💡 HINT</button>
+        <button id="btnResetStage" class="btn-hud" title="Reset Stage">↺ RESET</button>
+        <button id="btnPauseMenu" class="btn-hud" title="Main Menu">☰ MENU</button>
+      </div>
+
+      <div id="mirrorControls" class="mirror-controls hidden">
+        <span id="mirrorAngleLabel" class="mirror-label">MIRROR: 0°</span>
+        <button id="btnRotateLeft" class="btn-hud btn-compact" title="Rotate -15° (Q)">⟲ -15°</button>
+        <button id="btnRotateRight" class="btn-hud btn-compact" title="Rotate +15° (E)">⟳ +15°</button>
+      </div>
+
+      <div class="hud-controls-tip">
+        Drag nodes along rails • Click mirror (or Q / E / Scroll) to rotate 15°
+      </div>
+
+      <div id="hudToast" class="hud-toast hidden"></div>
+    </div>
+
+    <!-- How To Play Modal -->
+    <div id="howToPlayModal" class="overlay modal hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>HOW TO PLAY</h2>
+          <button class="btn-close" data-close="howToPlayModal">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="guide-grid">
+            <div class="guide-item">
+              <div class="guide-icon">◈</div>
+              <h3>1. SLIDE &amp; ROTATE NODES</h3>
+              <p>Drag glowing nodes along the sandstone rails. Click or tap a <strong>Mirror</strong> (or press <strong>Q / E</strong> or scroll) to rotate it in 15° steps.</p>
+            </div>
+            <div class="guide-item">
+              <div class="guide-icon">❖</div>
+              <h3>2. DISPERSE &amp; REFLECT</h3>
+              <p><strong>Prisms</strong> split white solar light into <strong>Red</strong>, <strong>Cyan</strong>, and <strong>Amber</strong> beams. <strong>Mirrors</strong> reflect beams toward locks.</p>
+            </div>
+            <div class="guide-item">
+              <div class="guide-icon">☥</div>
+              <h3>3. LOCK IN ELEMENTAL RESONANCE</h3>
+              <p>Guide each color to its matching lock. Once a lock reaches 100%, it stays locked in!</p>
+            </div>
+            <div class="guide-item">
+              <div class="guide-icon">⚠</div>
+              <h3>4. OBELISKS, COLLISIONS &amp; HINTS</h3>
+              <p>Nodes cannot overlap on rails, and stone obelisks block beams. Stuck? Use the <strong>HINT</strong> button anytime!</p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary btn-small" data-close="howToPlayModal">UNDERSTOOD</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Select Modal -->
+    <div id="levelSelectModal" class="overlay modal hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>SELECT MONOLITH COURT</h2>
+          <button class="btn-close" data-close="levelSelectModal">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="levelCards" class="level-cards"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="overlay modal hidden">
+      <div class="modal-card modal-small">
+        <div class="modal-header">
+          <h2>SYSTEM SETTINGS</h2>
+          <button class="btn-close" data-close="settingsModal">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="setting-row">
+            <label for="toggleSfx">Sound Effects</label>
+            <input type="checkbox" id="toggleSfx" checked />
+          </div>
+          <div class="setting-row">
+            <label for="toggleAmbient">Desert Wind Ambience</label>
+            <input type="checkbox" id="toggleAmbient" checked />
+          </div>
+          <div class="setting-row">
+            <label for="toggleParticles">High Dust Particles</label>
+            <input type="checkbox" id="toggleParticles" checked />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary btn-small" data-close="settingsModal">SAVE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage Clear / Victory Modal -->
+    <div id="stageClearModal" class="overlay modal hidden">
+      <div class="modal-card modal-small text-center">
+        <div class="modal-header center">
+          <h2 id="clearTitle">COURT ALIGNED</h2>
+        </div>
+        <div class="modal-body">
+          <p id="clearMessage">All elemental absorption locks have reached full spectral resonance.</p>
+        </div>
+        <div class="modal-footer center">
+          <button id="btnNextStage" class="btn-primary btn-small">NEXT COURT</button>
+          <button id="btnClearMenu" class="btn-secondary btn-small">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
