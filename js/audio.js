@@ -1,4 +1,4 @@
-﻿// Procedural Web Audio API Synthesizer for G0782: GLYPH SPECTROSCOPE
+// Procedural Web Audio API Synthesizer for G0782: GLYPH SPECTROSCOPE
 
 const AudioSys = (() => {
   let ctx = null;
@@ -84,3 +84,47 @@ const AudioSys = (() => {
     init();
     playTone(440, 'sine', 0.1, 0.07);
     setTimeout(() => playTone(660, 'sine', 0.08, 0.05), 35);
+  }
+
+  function playLockAligned() {
+    init();
+    playTone(523.25, 'sine', 0.25, 0.1);
+    setTimeout(() => playTone(783.99, 'sine', 0.3, 0.1), 80);
+  }
+
+  function playWarning() {
+    init();
+    playTone(180, 'sawtooth', 0.18, 0.07);
+  }
+
+  function playStageClear() {
+    init();
+    const notes = [440, 554.37, 659.25, 880];
+    notes.forEach((n, idx) => {
+      setTimeout(() => playTone(n, 'triangle', 0.4, 0.11), idx * 110);
+    });
+  }
+
+  function setSfxEnabled(val) {
+    sfxEnabled = val;
+  }
+
+  function setAmbientEnabled(val) {
+    ambientEnabled = val;
+    if (windGain && ctx) {
+      windGain.gain.setTargetAtTime(val ? 0.035 : 0, ctx.currentTime, 0.2);
+    }
+  }
+
+  return {
+    init,
+    setWindIntensity,
+    playClick,
+    playGrab,
+    playLockAligned,
+    playWarning,
+    playStageClear,
+    setSfxEnabled,
+    setAmbientEnabled
+  };
+})();
